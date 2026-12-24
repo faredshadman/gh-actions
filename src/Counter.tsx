@@ -6,7 +6,7 @@ export const Counter = () => {
   return (
     <div>
       <p>You clicked {count} times</p>
-      <button onClick={() => setCount((prev) => prev + 2)}>
+      <button onClick={() => setCount((prev) => prev + 1)}>
         Count: {count}
       </button>
     </div>
