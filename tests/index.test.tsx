@@ -1,9 +1,10 @@
-import { expect, test } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
-import App from '../src/App';
+import { expect, test } from "@rstest/core";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { Counter } from "../src/Counter";
 
-test('renders the main page', () => {
-  const testMessage = 'Rsbuild with React';
-  render(<App />);
-  expect(screen.getByText(testMessage)).toBeInTheDocument();
+test("increments on click", () => {
+  render(<Counter />);
+  const button = screen.getByRole("button");
+  fireEvent.click(button);
+  expect(button.textContent).toBe("Count: 1");
 });
