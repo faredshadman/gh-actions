@@ -5,6 +5,6 @@ import { pluginReact } from "@rsbuild/plugin-react";
 export default defineConfig({
   plugins: [pluginReact()],
   server: {
-    base: "/gh-actions/",
+    base: process.env.BASE_PATH || "/",
   },
 });
