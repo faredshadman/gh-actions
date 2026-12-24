@@ -24,6 +24,14 @@ jobs:
       - run: bunx tsc --noEmit
       - run: bun run test
       - run: bun run build
+        env: 
+          PUBLIC_APP_TITLE: ${{ vars.APP_TITLE }}
+          PUBLIC_COMMIT_SHA: ${{ github.sha }}
+      - name: Secret masking demo
+        run: echo "Key is $DEMO_API_KEY"
+        env: 
+          DEMO_API_KEY: ${{ secrets.DEMO_API_KEY }}
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
