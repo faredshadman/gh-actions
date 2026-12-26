@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const url = "http://localhost:3000/gh-actions/";
+const url = "http://localhost:4173/gh-actions/";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -14,7 +14,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "bun run build && bun run preview",
+    command: "bun run build && bun run preview --port 4173",
     url,
     env: { BASE_PATH: "/gh-actions/" },
     reuseExistingServer: false,
