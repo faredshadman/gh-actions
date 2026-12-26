@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
   check:
+    needs: lint-workflows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1      
@@ -38,6 +39,7 @@ jobs:
           retention-days: 7
 
   e2e:
+    needs: lint-workflows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,7 +67,7 @@ jobs:
       
 
   staging:
-    needs: [lint-workflows, check, e2e]
+    needs: [check, e2e]
     if: github.event_name == 'push'
     uses: ./.github/workflows/deploy-cloudflare.yml
     with:
