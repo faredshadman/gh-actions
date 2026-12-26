@@ -13,6 +13,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
+  lint-workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
   check:
     runs-on: ubuntu-latest
     steps:
@@ -57,8 +63,9 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       
+
   staging:
-    needs: [check, e2e]
+    needs: [lint-workflows, check, e2e]
     if: github.event_name == 'push'
     uses: ./.github/workflows/deploy-cloudflare.yml
     with:
