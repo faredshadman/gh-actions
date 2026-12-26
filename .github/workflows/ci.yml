@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -39,7 +43,6 @@ jobs:
           retention-days: 7
 
   e2e:
-    needs: check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -59,7 +62,7 @@ jobs:
           path: playwright-report/
 
   staging:
-    needs: e2e
+    needs: [check, e2e]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment:
