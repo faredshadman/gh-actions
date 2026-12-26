@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: ./github/actions/setup
+      - uses: ./.github/actions/setup
       - run: bun run lint
       - run: bunx tsc --noEmit
       - run: bun run test
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: ./github/actions/setup
+      - uses: ./.github/actions/setup
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
       - uses: actions/upload-artifact@v5
