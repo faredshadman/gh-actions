@@ -10,7 +10,7 @@
     "preview": "rsbuild preview",
     "test": "rstest",
     "test:watch": "rstest --watch",
-    "e2": "playwright test"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "react": "^19.3.1",
