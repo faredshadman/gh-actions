@@ -38,8 +38,28 @@ jobs:
           path: dist
           retention-days: 7
 
-  staging:
+  e2e:
     needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run e2e
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+
+  staging:
+    needs: e2e
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment:
