@@ -17,18 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-      - uses: actions/cache@v6
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('**/bun.lockb') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: bun run lint
       - run: bunx tsc --noEmit
       - run: bun run test
@@ -37,11 +26,6 @@ jobs:
           BASE_PATH: /gh-actions/
           PUBLIC_APP_TITLE: ${{ vars.APP_TITLE }}
           PUBLIC_COMMIT_SHA: ${{ github.sha }}
-      - name: Secret masking demo
-        run: echo "Key is $DEMO_API_KEY"
-        env: 
-          DEMO_API_KEY: ${{ secrets.DEMO_API_KEY }}
-
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -51,13 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-      - run: bun install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
       - uses: actions/upload-artifact@v5
@@ -66,32 +44,32 @@ jobs:
           name: playwright-report
           path: playwright-report/
 
+  preview:
+    needs: check
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/deploy-cloudflare.yml
+    with:
+      environment: preview
+      branch: pr-${{ github.event.number }}
+      title: Preview of PR ${{ github.event.number }}
+      commit: ${{ github.event.pull_request.head.sha }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      
   staging:
     needs: [check, e2e]
     if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    environment:
-      name: staging
-      url: ${{ steps.cloudflare.outputs.pages-deployment-alias-url }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-      - run: bun install --frozen-lockfile
-      - run: bun run build
-        env:
-          PUBLIC_APP_TITLE: STAGING
-          PUBLIC_COMMIT_SHA: ${{ github.sha }}
-      - id: cloudflare
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=gh-actions-demo --branch=staging
+    uses: ./.github/workflows/deploy-cloudflare.yml
+    with:
+      environment: staging
+      branch: staging
+      title: STAGING
+      commit: ${{ github.sha }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
   deploy:
     needs: staging
     if: github.event_name == 'push'
@@ -103,39 +81,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     concurrency:
-      group: 'pages'
+      group: pages
       cancel-in-progress: false
-
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  preview:
-    needs: check
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    environment:
-      name: preview
-      url: ${{ steps.cloudflare.outputs.pages-deployment-alias-url }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-      - run: bun install --frozen-lockfile
-      - run: bun run build
-        env:
-          PUBLIC_APP_TITLE: Preview of PR ${{ github.event.number }}
-          PUBLIC_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
-      - id: cloudflare
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=gh-actions-demo --branch=pr-${{ github.event.number }}
+
 
 
 

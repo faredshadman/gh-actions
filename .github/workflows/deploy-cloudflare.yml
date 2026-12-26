@@ -1,0 +1,46 @@
+name: Deploy to Cloudflare
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment name
+        type: string
+        required: true
+      branch:
+        description: Cloudflare branch, which decides the address
+        type: string
+        required: true
+      title:
+        description: Title shown in the app
+        type: string
+        required: true
+      commit:
+        description: Commit shown in the app
+        type: string
+        required: true
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+
+jobs:
+  cloudflare:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.cloudflare.outputs.pages-deployment-alias-url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: bun run build
+        env:
+          PUBLIC_APP_TITLE: ${{ inputs.title }}
+          PUBLIC_COMMIT_SHA: ${{ inputs.commit }}
+      - id: cloudflare
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=gh-actions-demo --branch=${{ inputs.branch }}
