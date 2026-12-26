@@ -13,10 +13,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+
+  lint-workflows:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
+  check:
+    needs: lint-workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1      
       - uses: ./.github/actions/setup
       - run: bun run lint
       - run: bunx tsc --noEmit
@@ -32,9 +39,10 @@ jobs:
           retention-days: 7
 
   e2e:
+    needs: lint-workflows
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
@@ -46,7 +54,7 @@ jobs:
 
   preview:
     needs: check
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
     uses: ./.github/workflows/deploy-cloudflare.yml
     with:
       environment: preview
@@ -57,6 +65,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       
+
   staging:
     needs: [check, e2e]
     if: github.event_name == 'push'
